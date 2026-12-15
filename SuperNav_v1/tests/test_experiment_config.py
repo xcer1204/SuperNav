@@ -119,7 +119,8 @@ def test_supported_recipes_declare_their_backend_and_explicit_provider() -> None
     for name, backend in [("ai2thor-primitive", "ai2thor"), ("habitat-geo-based-executor", "habitat")]:
         config = load_experiment_config(resolve_experiment(name))
         assert config["environment"]["backend"] == backend
-        assert config["agents"]["codex"]["provider_mode"] == "user"
+        assert config["agent"] == "opencode"
+        assert config["agents"]["opencode"]["provider"]["id"] == "hcnsec"
         assert "server" not in config.get("mcp", {})
         assert "python" not in config.get("mcp", {})
 

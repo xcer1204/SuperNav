@@ -675,3 +675,18 @@ def test_codex_visibility_resolves_only_run_local_skill_alias(tmp_path, monkeypa
 
     assert probe(local_root)["status"] == "visible"
     assert probe(tmp_path / "global-skills")["status"] == "not_visible"
+
+
+def test_opencode_native_skill_directory_must_be_run_local(tmp_path, monkeypatch):
+    from supernav.runtime import skill_visibility
+    project = tmp_path / "project"
+    expected_dir = project / ".opencode/skills/demo-skill"
+    def probe(directory):
+        event = {"type": "tool_use", "part": {"tool": "skill", "state": {
+            "status": "completed", "metadata": {"name": "demo-skill", "dir": str(directory)},
+            "output": "Demo visibility skill"}}}
+        monkeypatch.setattr(skill_visibility, "_run", lambda *a, **k: ("completed", 0, json.dumps(event), ""))
+        return probe_skill_visibility(backend="opencode", project_dir=project,
+            skill_name="demo-skill", description="Demo visibility skill", agent_cfg={})
+    assert probe(expected_dir)["status"] == "visible"
+    assert probe(tmp_path / "global/demo-skill")["status"] == "not_visible"

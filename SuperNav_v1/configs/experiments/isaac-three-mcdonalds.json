@@ -1,0 +1,4 @@
+{
+  "extends": "isaac-three-step5-chat.json",
+  "output_dir": "data/runs/isaac-three-mcdonalds"
+}

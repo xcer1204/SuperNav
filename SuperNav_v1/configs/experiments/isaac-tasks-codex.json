@@ -1,0 +1,9 @@
+{
+  "extends": ["isaac-three.json", "../agents/codex-user.json"],
+  "model": null,
+  "instructions_file": "configs/tasks/isaac-tasks.json",
+  "isaac_auto_task_profile": true,
+  "isaac_evaluation_file": null,
+  "agent_instructions": "You are operating a navigation experiment in Isaac Sim. Use the native navigation Skills and navigation MCP tools to complete the user request. Do not use shell commands to operate the simulator.",
+  "output_dir": "data/runs/isaac-tasks"
+}

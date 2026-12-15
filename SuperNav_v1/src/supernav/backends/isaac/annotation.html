@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>麦当劳 → 三与叁山 · 路线标注</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf1f4;color:#172937;font:15px/1.6 system-ui,sans-serif}header{height:72px;background:#fff;border-bottom:1px solid #d4dde4;padding:14px 24px;display:flex;justify-content:space-between;align-items:center}h1{font-size:20px;margin:0}small{color:#546b7a}main{display:grid;grid-template-columns:350px 1fr;height:calc(100vh - 72px)}aside{padding:18px;overflow:auto;background:#fff;border-right:1px solid #d4dde4}h2{font-size:16px;margin:12px 0 8px}button,select,input{font:inherit;border:1px solid #afc0cc;border-radius:6px;padding:6px 9px;background:#fff;color:inherit}button{cursor:pointer}button:hover{background:#e8f4f6}.primary{background:#086f79;color:#fff;border-color:#086f79}.primary:hover{background:#075660}button:disabled{opacity:.5;cursor:default}.steps{display:grid;gap:6px;margin:12px 0}.steps button{text-align:left}.steps .active{border-color:#087e8b;background:#e5f5f5}.done:before{content:'✓ ';color:#087e8b}label{display:block;margin:10px 0}input{width:100px;float:right}.hint{font-size:13px;color:#526879}#mapArea{position:relative;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}#toolbar{position:absolute;top:14px;left:14px;display:flex;gap:6px}#coords{position:absolute;bottom:12px;left:12px;padding:5px 10px;background:#fffe;border-radius:6px;font-size:13px}#status{margin-top:12px;white-space:pre-wrap;font-size:13px}.error{color:#a52525}.ok{color:#066550}.actions{display:flex;gap:8px;margin:14px 0}details{font-size:13px;margin-top:14px}#points{font:12px/1.6 monospace;white-space:pre-wrap} @media(max-width:800px){main{grid-template-columns:280px 1fr}header{padding:10px}h1{font-size:16px}}
+</style>
+<style>
+label{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;align-items:center}input{width:90px;float:none;min-width:0}
+</style>
+<header><div><h1>麦当劳 → 环岛 → 三与叁山</h1><small>标记入口与必经区域 · 保存后供下一轮任务评分</small></div><span id="badge">加载中</span></header>
+<main><aside>
+<h2>1. 选择位置，在地图上单击</h2>
+<p class="hint">每个入口点选两侧门框的地面位置，再点一个门外位置确定朝外方向。环岛点选可走道路的近端和远端，避开中央绿化。</p>
+<div id="steps" class="steps"></div>
+<label>当前点地面高度 / 米 <input id="height" type="number" step="0.05" value="-1.3"></label>
+<p class="hint">高度使用 Isaac Z / SuperNav Y（相同值），初值来自任务起点。请按该处地面高度调整；它不是相机高度。地图单击会投影到该高度。</p>
+<h2>2. 到达与通行范围</h2>
+<label>入口最小距离 / 米 <input id="min" type="number" step="0.1" min="0" value="0.5"></label>
+<label>入口最大距离 / 米 <input id="max" type="number" step="0.1" min="0.1" value="1.5"></label>
+<label>门框横向余量 / 米 <input id="lateral" type="number" step="0.1" min="0" value="0.5"></label>
+<label>地面高度容差 / 米 <input id="heightTolerance" type="number" step="0.1" min="0.1" value="0.75"></label>
+<label>通行区域半径 / 米 <input id="radius" type="number" step="0.5" min="0.2" value="2"></label>
+<p class="hint">有效停靠区域显示为门外色块。两个通行圆应分处环岛两侧且互不重叠，轨迹需在两次目标标记之间按近端 → 远端经过。</p>
+<div class="actions"><button id="undo">撤销上一步</button><button id="save" class="primary" disabled>保存标注</button></div>
+<div id="status" role="status"></div>
+<details><summary>查看坐标与保存位置</summary><p>坐标为 SuperNav [x, y, z]；Isaac [x, y, z] 对应 [x, z, -y]。</p><div id="points"></div><p id="file"></p></details>
+</aside><div id="mapArea"><canvas id="map" aria-label="场景俯视图，单击标点，拖动平移，滚轮缩放"></canvas><div id="toolbar"><button id="plus">放大</button><button id="minus">缩小</button><button id="fit">全图</button><button id="start">起点附近</button></div><div id="coords">拖动平移 · 滚轮缩放 · 单击标点</div></div></main>
+<script>
+const $=id=>document.getElementById(id),canvas=$('map'),ctx=canvas.getContext('2d');
+const labels=['麦当劳 · 门框左端','麦当劳 · 门框右端','麦当劳 · 门外方向','三与叁山 · 门框左端','三与叁山 · 门框右端','三与叁山 · 门外方向','环岛 · 近端通行点','环岛 · 远端通行点'];
+let state,meta,forward,right,up,points=Array(8).fill(null),active=0,history=[],scale=1,tx=0,ty=0,drag=null,dirty=false,savedSignature;
+const signature=()=>JSON.stringify([points,...['min','max','lateral','heightTolerance','radius'].map(id=>$(id).value)]);
+const picture=new Image();
+const unit=v=>{const n=Math.hypot(...v);return v.map(x=>x/n)},dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+function navToPixel(p){const w=[p[0],-p[2],p[1]],r=w.map((v,i)=>v-meta.camera_target[i]);return [(dot(r,right)/meta.view_width_m+.5)*meta.resolution[0],(.5-dot(r,up)/meta.view_height_m)*meta.resolution[1]]}
+function pixelToNav(x,y,height){const h=(x/meta.resolution[0]-.5)*meta.view_width_m,v=(.5-y/meta.resolution[1])*meta.view_height_m,p=meta.camera_target.map((q,i)=>q+h*right[i]+v*up[i]),d=(height-p[2])/forward[2],w=p.map((q,i)=>q+d*forward[i]);return [w[0],w[2],-w[1]].map(v=>Number(v.toFixed(5)))}
+function screen(p){const a=navToPixel(p);return [a[0]*scale+tx,a[1]*scale+ty]}
+function path(ps,color,fill){ctx.beginPath();ps.forEach((p,i)=>{const a=screen(p);i?ctx.lineTo(...a):ctx.moveTo(...a)});if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke()}
+function draw(){if(!meta||!picture.complete)return;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(picture,tx,ty,picture.width*scale,picture.height*scale);
+ for(let g=0;g<2;g++){const [a,b,o]=points.slice(g*3,g*3+3),color=g?'#b65032':'#087b8b';if(a&&b){path([a,b],color);if(o){let dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz);if(l>.001){let nx=-dz/l,nz=dx/l;if((o[0]-a[0])*nx+(o[2]-a[2])*nz<0){nx=-nx;nz=-nz}let near=+$('min').value,far=+$('max').value,m=+$('lateral').value;const q=(t,d)=>[a[0]+dx/l*t+nx*d,(a[1]+b[1])/2,a[2]+dz/l*t+nz*d];path([q(-m,near),q(l+m,near),q(l+m,far),q(-m,far)],color,g?'#c86b3a38':'#087b8b38')}}}}
+ for(let i=6;i<8;i++)if(points[i]){const p=points[i],r=+$('radius').value,ring=Array.from({length:65},(_,j)=>[p[0]+r*Math.cos(j/64*2*Math.PI),p[1],p[2]+r*Math.sin(j/64*2*Math.PI)]);path(ring,'#7751a6','#7751a633')}
+ points.forEach((p,i)=>{if(!p)return;const a=screen(p);ctx.beginPath();ctx.arc(...a,5,0,Math.PI*2);ctx.fillStyle=i<3?'#087b8b':i<6?'#b65032':'#7751a6';ctx.fill();ctx.fillStyle='#152936';ctx.font='bold 13px sans-serif';ctx.fillText(String(i+1),a[0]+8,a[1]-8)});
+ const a=screen([-5,-1.3,-10]);ctx.fillStyle='#172937';ctx.fillRect(a[0]-4,a[1]-4,8,8);ctx.font='13px sans-serif';ctx.fillText('任务起点',a[0]+8,a[1]+5);
+}
+function update(){[...$('steps').children].forEach((b,i)=>b.className=(i===active?'active ':'')+(points[i]?'done':''));$('save').disabled=!points.every(Boolean);$('undo').disabled=!history.length;$('points').textContent=points.map((p,i)=>`${i+1}. ${p?JSON.stringify(p):'待标注'}`).join('\n');draw()}
+labels.forEach((l,i)=>{const b=document.createElement('button');b.textContent=`${i+1}. ${l}`;b.onclick=()=>{active=i;if(points[i])$('height').value=points[i][1];update()};$('steps').appendChild(b)});
+function zoom(f,x=canvas.width/2,y=canvas.height/2){const next=Math.max(.15,Math.min(15,scale*f)),ratio=next/scale;tx=x-(x-tx)*ratio;ty=y-(y-ty)*ratio;scale=next;draw()}
+function center(p,s){scale=s;const q=navToPixel(p);tx=canvas.width/2-q[0]*scale;ty=canvas.height/2-q[1]*scale;draw()}
+function fit(){if(!meta)return;scale=Math.min(canvas.width/picture.width,canvas.height/picture.height);tx=(canvas.width-picture.width*scale)/2;ty=(canvas.height-picture.height*scale)/2;draw()}
+new ResizeObserver(()=>{canvas.width=$('mapArea').clientWidth;canvas.height=$('mapArea').clientHeight;draw()}).observe($('mapArea'));
+canvas.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2,e.offsetX,e.offsetY)};
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.offsetX,y:e.offsetY,tx,ty,moved:false}};
+canvas.onpointermove=e=>{if(!meta)return;if(drag){if(Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)>4)drag.moved=true;if(drag.moved){tx=drag.tx+e.offsetX-drag.x;ty=drag.ty+e.offsetY-drag.y;draw()}}const p=pixelToNav((e.offsetX-tx)/scale,(e.offsetY-ty)/scale,+$('height').value);$('coords').textContent=`SuperNav [${p.map(x=>x.toFixed(2)).join(', ')}] 米`};
+canvas.onpointerup=e=>{if(drag&&!drag.moved&&meta){const x=(e.offsetX-tx)/scale,y=(e.offsetY-ty)/scale,h=+$('height').value;if(x>=0&&y>=0&&x<=picture.width&&y<=picture.height&&Number.isFinite(h)){history.push({points:structuredClone(points),active});points[active]=pixelToNav(x,y,h);active=Math.min(7,active+1);dirty=true;$('badge').textContent='未保存';update()}}drag=null};
+canvas.onpointercancel=()=>drag=null;
+$('plus').onclick=()=>zoom(1.5);$('minus').onclick=()=>zoom(1/1.5);$('fit').onclick=fit;$('start').onclick=()=>center([-5,-1.3,-10],2.5);
+$('undo').onclick=()=>{const old=history.pop();if(old){points=old.points;active=old.active;if(points[active])$('height').value=points[active][1];dirty=signature()!==savedSignature;$('badge').textContent=dirty?'未保存':state.regions.status==='ready'?'已标注':'待标注';update()}};
+['min','max','lateral','heightTolerance','radius'].forEach(id=>$(id).oninput=()=>{dirty=true;$('badge').textContent='未保存';draw()});
+$('height').onchange=()=>{const h=+$('height').value;if(points[active]&&Number.isFinite(h)){history.push({points:structuredClone(points),active});const pixel=navToPixel(points[active]);points[active]=pixelToNav(...pixel,h);dirty=true;$('badge').textContent='未保存';update()}};
+$('save').onclick=async()=>{const doc=structuredClone(state.regions);for(let g=0;g<2;g++){Object.assign(doc.goals[g],{entrance:points.slice(g*3,g*3+2),outside:points[g*3+2],min_distance_m:+$('min').value,max_distance_m:+$('max').value,lateral_tolerance_m:+$('lateral').value,height_tolerance_m:+$('heightTolerance').value})}doc.route.checkpoints.forEach((c,i)=>Object.assign(c,{center:points[i+6],radius_m:+$('radius').value,height_tolerance_m:+$('heightTolerance').value}));try{const r=await fetch('/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(doc)}),d=await r.json();if(!r.ok)throw Error(d.error);dirty=false;savedSignature=signature();state.regions=doc;state.regions.status='ready';$('badge').textContent='已保存';$('status').className='ok';$('status').textContent='标注已保存。下一次运行任务将使用这份标注评分。'}catch(e){$('status').className='error';$('status').textContent='保存失败：'+e.message}};
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+(async()=>{try{state=await(await fetch('/state')).json();meta=state.camera;forward=unit(meta.camera_target.map((v,i)=>v-meta.camera_eye[i]));right=unit([forward[1],-forward[0],0]);up=unit([right[1]*forward[2],-right[0]*forward[2],right[0]*forward[1]-right[1]*forward[0]]);state.regions.goals.forEach((g,i)=>{if(g.entrance){points[i*3]=g.entrance[0];points[i*3+1]=g.entrance[1]}points[i*3+2]=g.outside});state.regions.route.checkpoints.forEach((c,i)=>points[i+6]=c.center);const g=state.regions.goals[0];$('min').value=g.min_distance_m;$('max').value=g.max_distance_m;$('lateral').value=g.lateral_tolerance_m;$('heightTolerance').value=g.height_tolerance_m;$('radius').value=state.regions.route.checkpoints[0].radius_m;savedSignature=signature();$('file').textContent=state.file;$('badge').textContent=state.regions.status==='ready'?'已标注':'待标注';if(!state.scene_matches){$('status').className='error';$('status').textContent='场景文件已变化，请重新核对所有标记后保存。'}picture.onload=()=>{center([-5,-1.3,-10],1.2);update()};picture.onerror=()=>{$('status').textContent='俯视图加载失败'};picture.src='/map.png'}catch(e){$('status').className='error';$('status').textContent='加载失败：'+e.message}})();
+</script></html>

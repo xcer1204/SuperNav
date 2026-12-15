@@ -49,6 +49,12 @@ def bridge() -> None:
     raise SystemExit(main())
 
 
+def isaac_bridge() -> None:
+    from supernav.backends.isaac.http_server import main
+
+    raise SystemExit(main())
+
+
 
 def web() -> None:
     from supernav.web.server import main
@@ -111,6 +117,7 @@ def main(argv: list[str] | None = None) -> int:
         "web": (web, "Open the live observation server."),
         "mcp": (mcp, "Start the navigation MCP server."),
         "habitat-bridge": (bridge, "Start the external Habitat bridge."),
+        "isaac-bridge": (isaac_bridge, "Start the external Isaac Sim bridge."),
         "prompt": (build_prompt, "Build a Habitat navigation prompt."),
         "score-objectnav": (score_objectnav, "Score ObjectNav evidence offline."),
         "score-multi-objectnav": (score_multi_objectnav, "Score legacy goal-mark/bbox evidence (not public HabitatGS v1)."),
@@ -121,6 +128,7 @@ def main(argv: list[str] | None = None) -> int:
     for name, module, description in (
         ("viewer", "supernav.web.rerun_viewer", "Replay navigation evidence with Rerun."),
         ("habitat-adapter", "supernav.backends.habitat.stdio_adapter", "Start the Habitat stdio adapter."),
+        ("isaac-adapter", "supernav.backends.isaac.stdio_adapter", "Start the Isaac Sim stdio adapter."),
         ("collect-objectnav", "supernav.evaluation.objectnav.collection", "Collect ObjectNav scores."),
         ("aggregate", "supernav.evaluation.aggregate", "Aggregate experiment results."),
         ("video", "supernav.evaluation.video.render", "Render a run video."),

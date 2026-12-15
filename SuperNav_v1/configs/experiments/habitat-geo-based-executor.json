@@ -1,7 +1,6 @@
 {
   "extends": [
-    "../agents/codex-user.json",
-    "../models/gpt-6-astra-medium.json",
+    "../agents/default.json",
     "../backends/habitat.json",
     "../methods/geo-based-executor.json"
   ],

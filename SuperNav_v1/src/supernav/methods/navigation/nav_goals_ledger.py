@@ -29,6 +29,7 @@ class NavGoalsLedger:
         self._lock = threading.RLock()
         self.session_id: Optional[str] = None
         self.ordered: bool = True
+        self.enforce_order: bool = False
         self._targets: List[Dict[str, Any]] = []
         self._marks: Dict[int, Dict[str, Any]] = {}
 
@@ -67,6 +68,7 @@ class NavGoalsLedger:
         with self._lock:
             self.session_id = session_id
             self.ordered = ordered
+            self.enforce_order = os.environ.get("SUPERNAV_NAV_GOALS_ENFORCE_ORDER") == "1"
             self._targets = targets
             self._marks = {}
 
@@ -97,8 +99,8 @@ class NavGoalsLedger:
 
         A mark is one-shot per goal: re-marking an already-found goal or
         marking an unknown index is an error and never changes state.
-        Order is not enforced here — ordered-episode compliance is
-        scored offline from the recorded events.
+        Order is normally scored offline from recorded events. Sessions
+        opting into enforce_order also reject out-of-order marks here.
         """
         with self._lock:
             if not self._targets:
@@ -117,6 +119,10 @@ class NavGoalsLedger:
                     f"Goal {target_index} is already marked as found; "
                     "marks cannot be revoked or repeated."
                 )
+            if self.ordered and self.enforce_order:
+                pending = [t["index"] for t in self._targets if t["index"] not in self._marks]
+                if target_index != pending[0]:
+                    raise ValueError(f"Complete and mark goal {pending[0]} before goal {target_index}.")
             self._marks[target_index] = {"index": target_index, "marked_at": now_utc()}
             return self.status()
 

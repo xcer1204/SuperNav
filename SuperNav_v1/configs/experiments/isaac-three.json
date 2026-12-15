@@ -1,0 +1,13 @@
+{
+  "extends": "isaac-geo-based-executor.json",
+  "scene": "/home/ubuntu/scene/three/three.usd",
+  "environment": {
+    "backend": "isaac",
+    "python": "/home/ubuntu/miniconda3/envs/isaacsim6/bin/python",
+    "runtime_module": "supernav.backends.isaac.scene_runtime"
+  },
+  "spawn": {"position": [-5.0, -1.3, -10.0], "yaw": 0},
+  "agents": {"codex": {"mcp_tool_timeout_s": 660}},
+  "bridge": {"scene_timeout_s": 600},
+  "output_dir": "data/runs/isaac-three"
+}

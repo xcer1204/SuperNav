@@ -14,7 +14,7 @@ from supernav.runtime.config import write_json
 from supernav.runtime.streams import _clean_tool_name, _text_from_content, _time_fields, iter_json_lines
 from supernav.runtime.subagents import ensure_backend_subagent
 from supernav.runtime.skill_runtime import copy_snapshot_skills
-from supernav.runtime.providers import configured_provider, client_model, validate_provider_environment
+from supernav.runtime.providers import configured_provider, client_model, validate_provider_environment, provider_environment, agent_command
 
 
 def canonicalize_opencode(
@@ -220,8 +220,9 @@ class OpenCodeAgent:
             },
         }
         if native_skill:
+            allowed_skills = arm_cfg.get("skill_names") or [skill_name]
             opencode_config["permission"] = {
-                "skill": {"*": "deny", skill_name: "allow"}
+                "skill": {"*": "deny", **{str(name): "allow" for name in allowed_skills}}
             }
         provider = configured_provider(agent_cfg)
         if provider:
@@ -232,7 +233,8 @@ class OpenCodeAgent:
                 provider["id"]: {
                     "npm": provider.get("npm", "@ai-sdk/openai"),
                     "options": {"baseURL": provider["base_url"], "apiKey": "{env:" + provider["env_key"] + "}"},
-                    "models": {selected: {"name": selected, "attachment": True, "tool_call": True}},
+                    "models": {selected: {"name": selected, "attachment": True, "tool_call": True,
+                                          **dict(provider.get("model_properties") or {})}},
                 }
             }
             opencode_config["enabled_providers"] = [provider["id"]]
@@ -270,7 +272,7 @@ class OpenCodeAgent:
         stderr_path = run_dir / "stderr.log"
         export_path = run_dir / "opencode_session.json"
         command = [
-            str(agent_cfg.get("command") or "opencode"),
+            agent_command(agent_cfg, "opencode"),
             "run",
             "--format",
             "json",
@@ -297,6 +299,7 @@ class OpenCodeAgent:
         isolated_home = project_dir / "opencode_home"
         isolated_home.mkdir(parents=True, exist_ok=True)
         env = dict(os.environ)
+        env.update(provider_environment(agent_cfg))
         # Private episode initialization belongs only in the child environment,
         # never in the agent-readable opencode.json configuration.
         env.update(getattr(self, "_benchmark_process_environment", {}))
@@ -328,7 +331,7 @@ class OpenCodeAgent:
         session_id = session_id_from_raw(raw_path)
         delete_returncode = None
         if session_id:
-            opencode_bin = str(agent_cfg.get("command") or "opencode")
+            opencode_bin = agent_command(agent_cfg, "opencode")
             with (
                 export_path.open("w", encoding="utf-8") as export_out,
                 stderr_path.open(

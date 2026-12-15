@@ -135,6 +135,9 @@ class InitSceneTool:
         if not scene:
             return ToolResult(ok=False, body={}, error="Provide scene or configure HAB_DEFAULT_SCENE")
         payload["scene"] = scene
+        # Initial captures must use the same permitted artifact root as later
+        # MCP observations, otherwise inline RGB is stripped from responses.
+        payload["output_dir"] = ctx.output_dir
 
         ds_config = (
             args.get("scene_dataset_config_file") or _default_scene_dataset_config()
@@ -280,6 +283,14 @@ class CloseSessionTool:
     )
 
     def execute(self, args: Dict[str, Any], ctx: ToolContext) -> ToolResult:
+        ledger = get_nav_goals_ledger()
+        if ledger.enforce_order and ledger.configured and args.get("outcome") == "achieved":
+            status = ledger.status()
+            if ledger.session_id != ctx.bridge.session_id or status["found"] < status["total"]:
+                return ToolResult(ok=False, body={}, error=(
+                    "Cannot close achieved with pending goals. Query hab_nav_goals(action='status'), "
+                    "complete and mark every goal in order, or close blocked."
+                ))
         try:
             result = ctx.bridge.call("close_session", {})
         except Exception as exc:

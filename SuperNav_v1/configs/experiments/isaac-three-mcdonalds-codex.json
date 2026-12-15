@@ -1,0 +1,32 @@
+{
+  "extends": [
+    "isaac-three-mcdonalds.json",
+    "../agents/codex-user.json"
+  ],
+  "model": null,
+  "prompts_dir": "configs/benchmarks/multi_global_task/prompts",
+  "instructions_file": "configs/tasks/isaac-three-mcdonalds-cake.json",
+  "isaac_auto_task_profile": true,
+  "isaac_evaluation_file": null,
+  "arms": {
+    "default": {
+      "tool_whitelist": [
+        "hab_init_scene", "hab_turn", "hab_visual_point_navigate",
+        "hab_nav_goals", "hab_close_session"
+      ],
+      "skill_name": "multi-global-navigation-geo-based-executor",
+      "skill_names": [
+        "multi-global-navigation-geo-based-executor",
+        "global-navigation-geo-based-executor",
+        "localnav-pointnav-geo-based-executor"
+      ],
+      "environment": {"SUPERNAV_NAV_GOALS_ENFORCE_ORDER": "1"}
+    }
+  },
+  "agents": {
+    "codex": {
+      "mcp_tool_timeout_s": 660
+    }
+  },
+  "output_dir": "data/runs/isaac-three-mcdonalds-codex"
+}

@@ -18,6 +18,7 @@ GT 按所选方法或评分要求提供。通过 `supernav config list` 查看�
 | --- | --- |
 | `habitat-geo-based-executor` | 使用几何执行器和原生 Skills 的 Habitat 导航 |
 | `habitat-learned-executor` | 使用学习型局部策略和原生 Skills 的 Habitat 导航；需部署策略服务 |
+| `isaac-geo-based-executor` | 使用几何执行器和 Isaac Sim bridge 的导航 |
 | `ai2thor-primitive` | 使用原子动作的 AI2-THOR 需求驱动导航 |
 
 每个配方只有一个 `default` arm，可省略 `--arms` 或使用 `--arms default`。

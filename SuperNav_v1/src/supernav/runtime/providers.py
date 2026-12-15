@@ -3,7 +3,18 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 from typing import Any, Mapping
+
+
+def agent_command(agent_cfg: Mapping[str, Any], default: str) -> str:
+    command = str(agent_cfg.get("command") or default)
+    path = Path(command).expanduser()
+    if not path.is_absolute() and "/" in command:
+        from supernav.paths import asset_root
+        path = asset_root() / path
+        return str(path.resolve())
+    return str(path)
 
 
 def configured_provider(agent_cfg: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -21,9 +32,27 @@ def configured_provider(agent_cfg: Mapping[str, Any]) -> dict[str, Any] | None:
     return provider
 
 
+def provider_environment(agent_cfg: Mapping[str, Any]) -> dict[str, str]:
+    """Read an optional private key file into the child environment only."""
+    provider = configured_provider(agent_cfg)
+    if not provider or os.environ.get(provider["env_key"], "").strip():
+        return {}
+    if not provider.get("key_file"):
+        return {}
+    path = Path(str(provider["key_file"])).expanduser()
+    info = path.stat()
+    if info.st_mode & 0o077 or info.st_uid != os.getuid():
+        raise ValueError(f"Provider credential must be owned by the current user with mode 600: {path}")
+    token = path.read_text(encoding="utf-8").strip()
+    if not token:
+        raise ValueError(f"Provider credential file is empty: {path}")
+    return {str(provider["env_key"]): token}
+
+
 def validate_provider_environment(agent_cfg: Mapping[str, Any]) -> None:
     provider = configured_provider(agent_cfg)
-    if provider and not os.environ.get(provider["env_key"], "").strip():
+    environment = {**os.environ, **provider_environment(agent_cfg)}
+    if provider and not environment.get(provider["env_key"], "").strip():
         raise ValueError(f"API provider requires {provider['env_key']}; refusing auth fallback")
 
 
@@ -59,9 +88,10 @@ def kimi_provider_environment(agent_cfg: Mapping[str, Any], model: str) -> dict[
     if not provider:
         return {}
     validate_provider_environment(agent_cfg)
+    environment = {**os.environ, **provider_environment(agent_cfg)}
     return {
         "KIMI_MODEL_NAME": model,
-        "KIMI_MODEL_API_KEY": os.environ[provider["env_key"]],
+        "KIMI_MODEL_API_KEY": environment[provider["env_key"]],
         "KIMI_MODEL_PROVIDER_TYPE": str(provider.get("type") or "openai_responses"),
         "KIMI_MODEL_BASE_URL": provider["base_url"],
         "KIMI_MODEL_MAX_CONTEXT_SIZE": str(provider.get("max_context_size", 200000)),

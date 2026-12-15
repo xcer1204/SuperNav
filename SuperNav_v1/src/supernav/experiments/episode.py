@@ -4,7 +4,9 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+from datetime import datetime, timezone
 from pathlib import Path
+import uuid
 from typing import Any, Dict, Optional
 
 from supernav.runtime.agents import (
@@ -88,7 +90,14 @@ def run_one(args: argparse.Namespace) -> Dict[str, Any]:
     run_dir = out_root / run_id
     if run_dir.exists() and not args.overwrite:
         raise SystemExit(f"run already exists: {run_dir} (use --overwrite)")
-    run_dir.mkdir(parents=True, exist_ok=True)
+    if run_dir.exists():
+        # Snapshots are immutable. Preserve the whole previous attempt rather
+        # than mixing fresh prompts/configuration with stale run evidence.
+        archive_root = out_root / "_archive"
+        archive_root.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        run_dir.rename(archive_root / f"{run_id}_{stamp}_{uuid.uuid4().hex[:8]}")
+    run_dir.mkdir(parents=True, exist_ok=False)
     write_json(run_dir / "experiment.resolved.json", cfg)
     write_json(run_dir / "task.resolved.json", {
         **metadata, "task_id": task.task_id, "slug": args.slug,
@@ -460,7 +469,7 @@ def main() -> int:
         "--skill-visibility-cache-dir", default=None, help=argparse.SUPPRESS
     )
     parser.add_argument("--sweep-id", default=None, help=argparse.SUPPRESS)
-    parser.add_argument("--overwrite", action="store_true")
+    parser.add_argument("--overwrite", action="store_true", help="Archive an existing run and start a fresh attempt")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     select_config(args, parser)

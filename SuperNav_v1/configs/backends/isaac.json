@@ -1,0 +1,15 @@
+{
+  "environment": {
+    "backend": "isaac"
+  },
+  "bridge": {
+    "host": "127.0.0.1",
+    "per_episode": true,
+    "startup_timeout_s": 180
+  },
+  "mcp": {
+    "transport": "stdio",
+    "sensor_depth": true,
+    "name": "isaac-sim"
+  }
+}

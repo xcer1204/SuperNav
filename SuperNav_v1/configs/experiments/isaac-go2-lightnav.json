@@ -1,0 +1,5 @@
+{
+  "extends": ["isaac-go2-geo.json", "../methods/learned-executor.json"],
+  "isaac_local_executor": "lightnav",
+  "output_dir": "data/runs/isaac-go2-lightnav"
+}

@@ -1,0 +1,23 @@
+{
+  "extends": "isaac-three.json",
+  "agent": "opencode",
+  "model": {"name": "step-5-preview"},
+  "agents": {
+    "opencode": {
+      "command": "/home/ubuntu/SuperNav/SuperNav_v1/.cache/opencode/node_modules/.bin/opencode",
+      "timeout_s": 900,
+      "provider": {
+        "id": "hcnsec",
+        "base_url": "https://api.hcnsec.cn/v1",
+        "env_key": "SUPERNAV_RELAY_API_KEY",
+        "npm": "@ai-sdk/openai-compatible",
+        "model_properties": {
+          "modalities": {"input": ["text", "image"], "output": ["text"]},
+          "limit": {"context": 128000, "output": 8192}
+        }
+      }
+    }
+  },
+  "agent_instructions": "You are operating a navigation experiment in Isaac Sim. Use the native navigation Skills and navigation MCP tools to complete the user request. Do not use shell commands to operate the simulator.",
+  "output_dir": "data/runs/isaac-three-step5-chat"
+}

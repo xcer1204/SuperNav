@@ -9,6 +9,7 @@ from __future__ import annotations
 from http.client import HTTPException
 
 import json
+import os
 import urllib.error
 import urllib.request
 from urllib.parse import urlparse
@@ -101,7 +102,11 @@ class BridgeClient:
             headers=headers,
             method="POST",
         )
-        effective_timeout = 60 if timeout is None else float(timeout)
+        effective_timeout = (
+            float(os.environ.get("NAV_BRIDGE_INIT_TIMEOUT_S", "60"))
+            if timeout is None and action == "init_scene"
+            else 60 if timeout is None else float(timeout)
+        )
         try:
             with self._open(
                 req,

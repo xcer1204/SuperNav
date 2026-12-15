@@ -33,6 +33,7 @@ supernav config show --experiment habitat-geo-based-executor
 | --- | --- |
 | `habitat-geo-based-executor` | 使用几何执行器和原生 Skills 的 Habitat 导航 |
 | `habitat-learned-executor` | 使用学习型局部策略和原生 Skills 的 Habitat 导航 |
+| `isaac-geo-based-executor` | 使用几何执行器和 Isaac Sim bridge 的导航 |
 | `ai2thor-primitive` | 使用原子动作的 AI2-THOR 需求驱动导航 |
 
 公开配方将 `instructions_file` 设为 `null`。通过 `--instructions /path/to/tasks.json`
@@ -131,7 +132,9 @@ OVON 等外部格式需要匹配的场景资产、初始位姿、目标和源 ep
 
 Habitat 后端默认导入该解释器已安装的 SDK。可用 `environment.habitat_root` /
 `SUPERNAV_HABITAT_ROOT` 选择公开 SDK checkout，所需的兼容原生扩展应预先安装。
-各后端安装方式见 [Habitat](habitat.md) 与 [AI2-THOR](ai2thor.md)。
+Isaac Sim 后端使用 `environment.python` 或 `SUPERNAV_ISAAC_PYTHON` 启动 bridge，
+并通过 `SUPERNAV_ISAAC_RUNTIME_MODULE` 指定场景驱动模块。各后端安装方式见
+[Habitat](habitat.md)、[Isaac Sim](isaac.md) 与 [AI2-THOR](ai2thor.md)。
 
 ## 组合规则
 

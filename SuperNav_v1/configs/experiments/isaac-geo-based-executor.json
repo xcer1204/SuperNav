@@ -1,0 +1,18 @@
+{
+  "extends": [
+    "../agents/default.json",
+    "../backends/isaac.json",
+    "../methods/geo-based-executor.json"
+  ],
+  "workspace_root": ".",
+  "output_dir": "data/runs/isaac-geo-based-executor",
+  "scene_dataset_config_file": null,
+  "bridge": {
+    "host": "127.0.0.1",
+    "port": 18912,
+    "per_episode": true,
+    "startup_timeout_s": 180
+  },
+  "instructions_file": null,
+  "prompts_dir": "configs/benchmarks/global_task/prompts"
+}

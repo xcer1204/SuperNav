@@ -18,7 +18,8 @@ from supernav.runtime.mcp import resolve_mcp_spec
 from supernav.runtime.instructions import agent_instructions as default_agent_instructions, agent_policy
 from supernav.runtime.config import write_json
 from supernav.runtime.codex_direct import direct_mcp_overrides, validate_direct_mcp_session
-from supernav.runtime.providers import configured_provider
+from supernav.runtime.providers import configured_provider, provider_environment
+from supernav.paths import resolve_asset_path, asset_root
 from supernav.runtime.streams import (
     _clean_tool_name,
     _reasoning_summary_text,
@@ -536,6 +537,11 @@ class CodexAgent:
         source_runtime_config = ""
         native_skill = str(arm_cfg.get("skill_mode") or "").lower() == "native"
         provider_mode = _codex_provider_mode(agent_cfg)
+        self._cached_model_catalog = (
+            source_home / "models_cache.json"
+            if provider_mode == CODEX_PROVIDER_USER
+            else None
+        )
         self._provider = _codex_provider_metadata(provider_mode, agent_cfg)
         if source_config.is_file():
             source_text = source_config.read_text(encoding="utf-8", errors="replace")
@@ -729,6 +735,7 @@ class CodexAgent:
             )
         )
         env = dict(os.environ)
+        env.update(provider_environment(agent_cfg))
         env["CODEX_HOME"] = str(codex_home)
         env.update(getattr(self, "_benchmark_process_environment", {}))
         _validate_provider_environment(
@@ -745,6 +752,8 @@ class CodexAgent:
                 _provider_cli_overrides(
                     getattr(self, "_provider", _codex_provider_metadata(_codex_provider_mode(agent_cfg), agent_cfg))
                 ),
+                model_catalog=resolve_asset_path(agent_cfg.get("model_catalog_file"), base=asset_root()),
+                cached_model_catalog=getattr(self, "_cached_model_catalog", None),
             )
         )
         command.append(prompt)
@@ -842,6 +851,7 @@ class CodexAgentProfile(CodexAgent):
             )
         )
         env = dict(os.environ)
+        env.update(provider_environment(agent_cfg))
         env["CODEX_HOME"] = str(codex_home)
         env["CODEX_ROLLOUT_TRACE_ROOT"] = str(trace_path)
         env["CODEX_ROLLOUT_TRACE_STREAM_EVENTS"] = "1"
@@ -860,6 +870,8 @@ class CodexAgentProfile(CodexAgent):
                 _provider_cli_overrides(
                     getattr(self, "_provider", _codex_provider_metadata(_codex_provider_mode(agent_cfg), agent_cfg))
                 ),
+                model_catalog=resolve_asset_path(agent_cfg.get("model_catalog_file"), base=asset_root()),
+                cached_model_catalog=getattr(self, "_cached_model_catalog", None),
             )
         )
         command.append(prompt)

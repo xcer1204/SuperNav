@@ -11,6 +11,8 @@
 | [资产与 Skills](assets-and-skills.md) | 仿真资源、数据集、策略服务与导航 Skills |
 | [Habitat-GS](habitat.md) | SDK 安装、场景资产、bridge 设置和导航 |
 | [HabitatGS-Benchmark](habitatgs-benchmark.md) | 公开 GS 任务转换、导航运行、逐动作证据、SR/SPL 与分阶段 SR |
+| [Isaac Sim](isaac.md) | Isaac Sim bridge、NavMesh、传感器和运行时驱动接口 |
+| [Isaac 多目标任务与标注](isaac-multi-goal.md) | 麦当劳 → 环岛 → 三与叁山、入口标注、阶段进度和独立几何评分 |
 | [HM3D v2 与 OVON](hm3d-and-ovon.md) | 场景与任务数据、任务转换、导航运行和离线评分 |
 | [AI2-THOR](ai2thor.md) | 冻结数据集与 Unity 构建要求、观测、动作和证据 |
 | [Unitree Go2](go2.md) | Jetson 安装与 map-backed PixelGoal 操作 |

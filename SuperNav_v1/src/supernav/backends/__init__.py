@@ -7,6 +7,11 @@ BACKENDS = {
         "mcp_main": "supernav.methods.navigation.mcp_server:main",
         "mcp_spec": "supernav.backends.habitat.config:build_mcp_spec",
     },
+    "isaac": {
+        "implementation": "supernav.backends.isaac.experiment:IsaacBackend",
+        "mcp_main": "supernav.methods.navigation.mcp_server:main",
+        "mcp_spec": "supernav.backends.isaac.config:build_mcp_spec",
+    },
     "ai2thor": {
         "implementation": "supernav.backends.ai2thor.experiment:Ai2ThorBackend",
         "mcp_main": "supernav.methods.demand_driven.mcp:main",

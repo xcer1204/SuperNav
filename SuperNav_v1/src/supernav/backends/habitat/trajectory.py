@@ -590,6 +590,11 @@ class McpTrajectoryLog:
         if body:
             event["body"] = _json_safe(dict(body))
         mark_entry: Dict[str, Any] = {"target_index": int(target_index), "ts": ts}
+        # Relate a stage boundary to the exact dense prefix already captured.
+        # This permits route checks strictly between two goal declarations.
+        dense_point_count = len(doc.get("dense_trajectory", {}).get("points", []))
+        mark_entry["dense_point_count"] = dense_point_count
+        event["dense_point_count"] = dense_point_count
         if pose:
             mark_entry["pose"] = _json_safe(dict(pose))
             position = _pose_vec(pose, "position", 3)

@@ -1,0 +1,5 @@
+{
+  "extends": "isaac-tasks-codex.json",
+  "environment": {"runtime_module": "supernav.backends.isaac.go2_runtime"},
+  "output_dir": "data/runs/isaac-go2-geo"
+}

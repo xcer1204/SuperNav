@@ -8,7 +8,7 @@ import re
 import subprocess
 from pathlib import Path
 from typing import Any, Mapping
-from supernav.runtime.providers import configured_provider, kimi_provider_environment
+from supernav.runtime.providers import configured_provider, kimi_provider_environment, provider_environment, agent_command
 
 
 def _run(
@@ -49,6 +49,7 @@ def probe_skill_visibility(
     backend = backend.lower()
     project_dir = Path(project_dir).resolve()
     env = dict(os.environ)
+    env.update(provider_environment(agent_cfg))
     if backend in {"codex", "codex_profile"}:
         home = project_dir / ".codex_home"
         expected = home / "skills" / skill_name / "SKILL.md"
@@ -98,7 +99,7 @@ def probe_skill_visibility(
             }
         )
         command = [
-            str(agent_cfg.get("command") or "opencode"),
+            agent_command(agent_cfg, "opencode"),
             "run",
             "--format",
             "json",
@@ -122,6 +123,24 @@ def probe_skill_visibility(
     # Do not accept paraphrases or a name-only match.
     matched_description = description.replace("`", "") in combined.replace("`", "")
     matched_path = expected_text in combined
+    if not matched_path and backend == "opencode":
+        # OpenCode's native skill event identifies the skill directory, not
+        # SKILL.md. Verify that structured source instead of requiring the
+        # model to append a filename in its prose.
+        for line in stdout.splitlines():
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            part = event.get("part", {})
+            state = part.get("state", {})
+            metadata = state.get("metadata", {})
+            if (part.get("tool") == "skill" and state.get("status") == "completed"
+                    and metadata.get("name") == skill_name
+                    and metadata.get("dir")
+                    and (Path(metadata["dir"]) / "SKILL.md").resolve() == expected.resolve()):
+                matched_path = True
+                break
     if not matched_path and backend in {"codex", "codex_profile"}:
         # Codex can render skill paths relative to its explicit roots table.
         # Resolve those aliases before comparing with the run-local snapshot.

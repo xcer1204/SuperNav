@@ -1,0 +1,22 @@
+{
+  "extends": "isaac-three.json",
+  "agent": "codex",
+  "model": {
+    "name": "step-5-preview"
+  },
+  "agents": {
+    "codex": {
+      "provider_mode": "experiment",
+      "provider": {
+        "id": "hcnsec",
+        "name": "HCNSEC relay",
+        "base_url": "https://api.hcnsec.cn/v1",
+        "wire_api": "responses",
+        "env_key": "SUPERNAV_RELAY_API_KEY"
+      },
+      "model_catalog_file": "configs/models/step-5-codex-catalog.json",
+      "extra_args": []
+    }
+  },
+  "output_dir": "data/runs/isaac-three-step5"
+}

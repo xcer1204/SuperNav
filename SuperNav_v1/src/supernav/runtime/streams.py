@@ -62,6 +62,8 @@ def _clean_tool_name(name: str) -> str:
         .replace("habitat-gs_", "")
         .replace("habitat_gs.", "")
         .replace("habitat_gs_", "")
+        .replace("isaac-sim.", "")
+        .replace("isaac-sim_", "")
     )
 
 
@@ -94,11 +96,18 @@ def session_id_from_events(events: Iterable[Mapping[str, Any]]) -> Optional[str]
             or event.get("name") != "hab_close_session"
         ):
             continue
+        session_id = tool_result_payload(event).get("session_id")
+        if isinstance(session_id, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,128}", session_id):
+            return session_id
         text = json.dumps(event, ensure_ascii=False, default=str)
         match = UUID_RE.search(text)
         if match:
             return match.group(0)
     for event in rows:
+        if event.get("type") == "tool_result":
+            session_id = tool_result_payload(event).get("session_id")
+            if isinstance(session_id, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,128}", session_id):
+                return session_id
         text = json.dumps(event, ensure_ascii=False, default=str)
         match = UUID_RE.search(text)
         if match:
@@ -119,6 +128,26 @@ def tool_result_payload(event: Mapping[str, Any]) -> Dict[str, Any]:
         payload = json.loads(content.splitlines()[0])
     except json.JSONDecodeError:
         return {}
+    # Some CLI versions wrap the MCP text in one or more content envelopes.
+    # Read text blocks only; never parse images or search arbitrary text for IDs.
+    for _ in range(8):
+        if not isinstance(payload, dict):
+            return {}
+        blocks = payload.get("content")
+        if not isinstance(blocks, list):
+            break
+        nested = None
+        for block in blocks:
+            if isinstance(block, dict) and block.get("type") == "text":
+                try:
+                    nested = json.loads(block.get("text", ""))
+                except (json.JSONDecodeError, TypeError):
+                    continue
+                if isinstance(nested, dict):
+                    break
+        if not isinstance(nested, dict):
+            break
+        payload = nested
     return dict(payload) if isinstance(payload, dict) else {}
 
 

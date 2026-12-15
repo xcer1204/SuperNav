@@ -1,0 +1,21 @@
+{
+  "agent": "opencode",
+  "model": {"name": "step-5-preview"},
+  "agents": {
+    "opencode": {
+      "command": ".cache/opencode/node_modules/.bin/opencode",
+      "timeout_s": 900,
+      "provider": {
+        "id": "hcnsec",
+        "base_url": "https://api.hcnsec.cn/v1",
+        "env_key": "SUPERNAV_RELAY_API_KEY",
+        "key_file": "~/.config/supernav/hcnsec.key",
+        "npm": "@ai-sdk/openai-compatible",
+        "model_properties": {
+          "modalities": {"input": ["text", "image"], "output": ["text"]},
+          "limit": {"context": 128000, "output": 8192}
+        }
+      }
+    }
+  }
+}

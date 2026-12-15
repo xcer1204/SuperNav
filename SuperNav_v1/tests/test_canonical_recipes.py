@@ -57,7 +57,8 @@ def test_habitat_recipes_declare_the_task_profile_without_an_independent_flag(na
     assert canonical["benchmark_profile"] == "global_task"
     assert canonical["environment"]["backend"] == "habitat"
     assert canonical["scene_dataset_config_file"] == "${SUPERNAV_SCENE_DATASET_CONFIG}"
-    assert canonical["agents"]["codex"]["provider_mode"] == "user"
+    assert canonical["agent"] == "opencode"
+    assert canonical["model"]["name"] == "step-5-preview"
     assert canonical["bridge"]["per_episode"] is True
     assert canonical["bridge"]["startup_timeout_s"] == 120
     assert not {"server", "python"} & canonical["mcp"].keys()
@@ -166,7 +167,8 @@ def test_shared_recipes_write_evidence_under_data_runs(name: str) -> None:
 def test_ai2thor_recipe_selects_primitive_movement_with_explicit_user_provider() -> None:
     config = _recipe("ai2thor-primitive")
     assert config["environment"] == {"backend": "ai2thor", "views": "four", "gpu": 0}
-    assert config["agents"]["codex"]["provider_mode"] == "user"
+    assert config["agent"] == "opencode"
+    assert config["agents"]["opencode"]["provider"]["id"] == "hcnsec"
     assert config["arms"] == {"default": {"movement": "primitive", "skill_mode": "none"}}
     assert config["output_dir"] == "data/runs/ai2thor-primitive"
     assert (ROOT / config["prompts_dir"]).is_dir()

@@ -81,12 +81,23 @@ def test_config_list_and_show_use_catalog(tmp_path):
     result = invoke("config", "list", cwd=tmp_path)
     assert result.returncode == 0, result.stderr
     names = {line.split("\t")[0] for line in result.stdout.splitlines()}
-    assert names == {"ai2thor-primitive", "habitat-geo-based-executor", "habitat-learned-executor"}
+    assert names == {
+        "ai2thor-primitive",
+        "habitat-geo-based-executor",
+        "habitat-learned-executor",
+        "isaac-geo-based-executor",
+        "isaac-three",
+        "isaac-three-step5",
+        "isaac-three-step5-chat",
+        "isaac-three-mcdonalds",
+        "isaac-three-mcdonalds-codex",
+        "isaac-tasks-codex",
+    }
     result = invoke("config", "show", "--experiment", "ai2thor-primitive", cwd=tmp_path)
     assert result.returncode == 0, result.stderr
     config = json.loads(result.stdout)
     assert config["environment"]["backend"] == "ai2thor"
-    assert config["agent"] == "codex"
+    assert config["agent"] == "opencode"
     assert config["arms"]["default"]["skill_mode"] == "none"
     assert "extends" not in config
 
@@ -189,7 +200,36 @@ def test_named_geometry_recipe_dry_run_uses_canonical_runtime(tmp_path):
     assert recorded["task_id"] == "synthetic-red-cube"
     assert recorded["arm"] == "default"
     assert recorded["skill"]["snapshot_sha256"]
-    project = tomllib.loads((run / "codex_project/.codex_home/config.toml").read_text())
-    server = project["mcp_servers"]["habitat-gs"]
-    assert server["args"][:3] == ["-m", "supernav", "mcp"]
-    assert server["env"]["HAB_MCP_GLOBAL_TASK"] == "1"
+    project = json.loads((run / "opencode_project/opencode.json").read_text())
+    server = project["mcp"]["habitat-gs"]
+    assert server["command"][1:4] == ["-m", "supernav", "mcp"]
+    assert project["model"] == "hcnsec/step-5-preview"
+    assert project["provider"]["hcnsec"]["options"]["apiKey"] == "{env:SUPERNAV_RELAY_API_KEY}"
+
+
+def test_overwrite_archives_old_snapshot_and_starts_fresh(tmp_path):
+    output = tmp_path / "runs"
+    args = (
+        "run-one", "--experiment", "isaac-three", "--arm", "default",
+        "--slug", "overwrite-check", "--instruction", "Observe the scene.",
+        "--output-dir", str(output), "--dry-run",
+    )
+    env = dict(os.environ, CODEX_HOME=str(tmp_path / "empty-codex-home"))
+    first = invoke(*args, cwd=asset_root(), env=env)
+    assert first.returncode == 0, first.stderr
+    run = output / "default_overwrite-check"
+    marker = run / "old-evidence.txt"
+    marker.write_text("preserve previous attempt")
+    old_manifest = (run / "skill_snapshot/manifest.json").read_bytes()
+    refused = invoke(*args, cwd=asset_root(), env=env)
+    assert refused.returncode != 0 and marker.exists()
+    for attempt in range(2):
+        repeated = invoke(*args, "--overwrite", cwd=asset_root(), env=env)
+        assert repeated.returncode == 0, repeated.stderr
+        assert (run / "skill_snapshot/manifest.json").is_file()
+        assert not marker.exists()
+        archives = list((output / "_archive").iterdir())
+        assert len(archives) == attempt + 1
+    saved = next(p for p in archives if (p / "old-evidence.txt").exists())
+    assert (saved / "old-evidence.txt").read_text() == "preserve previous attempt"
+    assert (saved / "skill_snapshot/manifest.json").read_bytes() == old_manifest

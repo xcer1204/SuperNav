@@ -117,6 +117,10 @@ python -m pip install -e .
 | AI2-THOR 实验 | `python -m pip install -e '.[ai2thor,agents,evaluation]'` |
 | Rerun 查看器 | `python -m pip install -e '.[viewer]'` |
 
+Isaac Sim 适配层复用同一组 SuperNav 导航工具。请在 Isaac Sim Python 环境中提供
+运行时驱动，并按 [Isaac Sim 接入指南](docs/release/zh/isaac.md) 设置
+`SUPERNAV_ISAAC_PYTHON` 与 `SUPERNAV_ISAAC_RUNTIME_MODULE`。
+
 使用 Codex、OpenCode 或 Kimi 时，需单独安装并认证相应 CLI。
 共享 Codex 配置使用客户端已配置的 provider 和登录态；所有内置配方统一使用
 [`configs/models/gpt-6-astra-medium.json`](configs/models/gpt-6-astra-medium.json)
@@ -214,6 +218,7 @@ SuperNav 会为每个 episode 启动并关闭 Habitat bridge。
 | --- | --- |
 | `habitat-geo-based-executor` | 使用几何执行器和原生 Skills 的 Habitat 导航 |
 | `habitat-learned-executor` | 使用学习型局部策略和原生 Skills 的 Habitat 导航 |
+| `isaac-geo-based-executor` | 使用几何执行器和 Isaac Sim bridge 的导航 |
 | `ai2thor-primitive` | 使用原子动作的 AI2-THOR 需求驱动导航 |
 
 **Learned Executor 权重已发布到
@@ -394,6 +399,7 @@ supernav video --help
 | [场景资产与 Skills](docs/release/zh/assets-and-skills.md) | 后端要求、外部资产和导航 Skills |
 | [Habitat-GS](docs/release/zh/habitat.md) | 仿真器安装与场景接入 |
 | [HabitatGS-Benchmark](docs/release/zh/habitatgs-benchmark.md) | 公开 GS 数据转换、运行、SR/SPL 与分阶段 SR |
+| [Isaac Sim](docs/release/zh/isaac.md) | Isaac Sim bridge、NavMesh、传感器和运行时驱动接口 |
 | [HM3D v2 与 OVON](docs/release/zh/hm3d-and-ovon.md) | 场景与任务数据、任务转换、导航运行和离线评分 |
 | [AI2-THOR](docs/release/zh/ai2thor.md) | 数据集、Unity 构建、观测和执行 |
 | [Unitree Go2](docs/release/zh/go2.md) | Jetson 安装、PixelGoal 使用、源码维护与测试 |
